@@ -442,3 +442,7 @@
   color: var(--green-text);
   border: 2px solid var(--green-text);
 }
+
+.profile-book-btn {
+  padding: 8px 12px;
+}

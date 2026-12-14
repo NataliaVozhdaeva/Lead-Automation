@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { useParams } from 'react-router';
+import { useNavigate, useParams } from 'react-router';
 
 import { authApi } from '../api/authApi';
 import Avatar from '../components/avatar';
+import Btn from '../components/button';
 import Nav from '../components/nav';
 import { FALLBACK_CURRENCY, formatAmount, formatRange } from '../utils/currency';
 import { getIndustryLabel } from '../utils/industries';
@@ -16,6 +17,7 @@ const roleLabels = {
 // Публичная страница профиля — сюда ведёт QR-код, логин не нужен
 function PublicProfile() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState('');
 
@@ -72,6 +74,7 @@ function PublicProfile() {
               <dd>{new Date(profile.createdAt).toLocaleDateString()}</dd>
             </div>
           </dl>
+          {profile.role === 'partner' && <Btn text='Book appointment' className='btn-green profile-book-btn' onClick={() => navigate(`/book/${id}`)} />}
         </div>
 
         {profile.role === 'partner' && (
