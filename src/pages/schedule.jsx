@@ -48,6 +48,7 @@ function Schedule() {
   const [availability, setAvailability] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [error, setError] = useState('');
+  const [scheduleError, setScheduleError] = useState('');
   const [selectedDuration, setSelectedDuration] = useState(null);
   const [hours, setHours] = useState(Object.fromEntries(WEEK.map((day) => [day, EMPTY_HOURS])));
 
@@ -62,13 +63,13 @@ function Schedule() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    setError('');
+    setScheduleError('');
 
     const { fromHour, fromMinute, toHour, toMinute } = hours[daySchedule];
     const from = parseTime(fromHour, fromMinute);
     const to = parseTime(toHour, toMinute);
     if (from === null || to === null || from >= to) {
-      setError('Enter working hours: hours 0–24, minutes 0–59, "from" earlier than "to"');
+      setScheduleError('Enter working hours: hours 0–24, minutes 0–59, "from" earlier than "to"');
       return;
     }
 
@@ -81,7 +82,7 @@ function Schedule() {
         (availability.weekly[day] ?? []).some((slot) => newSlot.from < slot.to && slot.from < newSlot.to),
       );
       if (conflictDay) {
-        setError(`${WEEK[WEEK_DAYS.indexOf(conflictDay)]} already has hours that overlap with this slot`);
+        setScheduleError(`${WEEK[WEEK_DAYS.indexOf(conflictDay)]} already has hours that overlap with this slot`);
         return;
       }
 
@@ -99,12 +100,12 @@ function Schedule() {
       setApplyTo('none');
       setHours((prev) => ({ ...prev, [daySchedule]: EMPTY_HOURS }));
     } catch (err) {
-      setError(err.message);
+      setScheduleError(err.message);
     }
   };
 
   const handleRemoveSlot = async (key, slot) => {
-    setError('');
+    setScheduleError('');
 
     try {
       const conflicts = bookings.filter(
@@ -125,7 +126,7 @@ function Schedule() {
       const updated = await bookingsApi.saveWeekly({ [key]: remainingSlots });
       setAvailability(updated);
     } catch (err) {
-      setError(err.message);
+      setScheduleError(err.message);
     }
   };
 
@@ -184,6 +185,11 @@ function Schedule() {
     } catch (err) {
       setError(err.message);
     }
+  };
+
+  const handleDateChange = (next) => {
+    setError('');
+    setDate(next);
   };
 
   const handleBlockPeriod = async (from, to, showError = setError) => {
@@ -363,7 +369,7 @@ function Schedule() {
                         </>
                       )}
 
-                      {error && <p className='error'>{error}</p>}
+                      {scheduleError && <p className='error'>{scheduleError}</p>}
                     </div>
                   </form>
                   {availability &&
@@ -379,7 +385,7 @@ function Schedule() {
                               <div className='time_slots'>
                                 {slots.map((slot) => {
                                   return (
-                                    <div className='time_slot'>
+                                    <div key={slot.from} className='time_slot'>
                                       <span>{slot.from}</span>&nbsp;&ndash;&nbsp;<span>{slot.to}</span>
                                       <button className='btn remove-slot' type='button' onClick={() => handleRemoveSlot(key, slot)}>
                                         X
@@ -396,7 +402,7 @@ function Schedule() {
                 </div>
               </div>
             )}
-            <SlotCalendar date={date} onDateChange={setDate} bookedDates={bookedDates} blockedPeriods={blockedPeriods}>
+            <SlotCalendar date={date} onDateChange={handleDateChange} bookedDates={bookedDates} blockedPeriods={blockedPeriods}>
               {availability === null && <p className='scan-industry'>Loading...</p>}
               {dayPeriod && (
                 <>
