@@ -3,6 +3,8 @@ import {
   ACTIVE_BOOKING_STATUSES,
   EMPTY_AVAILABILITY,
   getAvailableSlots,
+  getDuration,
+  isRangeAvailable,
   toMinutes,
   toTime,
   SLOT_DURATION_OPTIONS,
@@ -67,12 +69,12 @@ function getPartner(partnerId) {
   return partner;
 }
 
-async function getSlots(partnerId, date, duration) {
+async function getSlots(partnerId, date, duration, excludeBookingId = null) {
   await delay(200);
 
   const partner = getPartner(partnerId);
   const availability = partner.availability ?? EMPTY_AVAILABILITY;
-  const bookings = readBookings().filter((booking) => booking.partnerId === partnerId);
+  const bookings = readBookings().filter((booking) => booking.partnerId === partnerId && booking.id !== excludeBookingId);
 
   return getAvailableSlots(availability, bookings, date, duration);
 }
@@ -177,7 +179,7 @@ async function cancelBooking(id, cancelNote = '') {
     throw new ApiError(`The message must be ${BOOKING_NOTE_MAX_LENGTH} characters or less`, { status: 400 });
   }
 
-  bookings[index] = { ...bookings[index], status: 'cancelled', cancelledBy: user.role, cancelNote: cancelNote.trim() };
+  bookings[index] = { ...bookings[index], status: 'cancelled', cancelledBy: user.role, cancelNote: cancelNote.trim(), proposal: null };
   writeBookings(bookings);
 
   if (user.role === 'partner') {
@@ -191,6 +193,84 @@ async function cancelBooking(id, cancelNote = '') {
     writeUsers(readUsers().map((candidate) => (candidate.id === user.id ? updatedUser : candidate)));
   }
 
+  return bookings[index];
+}
+
+async function proposeChange(id, { date, start, extendBy = 0, message = '' }) {
+  await delay();
+
+  const user = getSessionUser();
+  const bookings = readBookings();
+  const index = bookings.findIndex((booking) => booking.id === id);
+
+  if (index === -1) throw new ApiError('Booking not found', { status: 404 });
+  const booking = bookings[index];
+  if (user.role !== 'partner' || booking.partnerId !== user.id) throw new ApiError('Not allowed', { status: 403 });
+  if (!ACTIVE_BOOKING_STATUSES.includes(booking.status)) throw new ApiError('This booking is already cancelled', { status: 409 });
+  if (booking.date < todayISO()) throw new ApiError('Past bookings cannot be changed', { status: 409 });
+  if (message.trim().length > BOOKING_NOTE_MAX_LENGTH) {
+    throw new ApiError(`The message must be ${BOOKING_NOTE_MAX_LENGTH} characters or less`, { status: 400, field: 'message' });
+  }
+
+  const availability = user.availability ?? EMPTY_AVAILABILITY;
+  if (extendBy !== 0 && !(availability.slotDurations ?? [60]).includes(extendBy)) {
+    throw new ApiError('This extension is not offered', { status: 400, field: 'extendBy' });
+  }
+
+  const newDate = date ?? booking.date;
+  const newStart = start ?? booking.start;
+  if (newDate === booking.date && newStart === booking.start && extendBy === 0) {
+    throw new ApiError('Choose a new time or an extension', { status: 400 });
+  }
+
+  const newEnd = toTime(toMinutes(newStart) + getDuration(booking) + extendBy);
+  const nowISO = todayISO();
+  const now = new Date();
+  const isPast = newDate < nowISO || (newDate === nowISO && newStart !== booking.start && toMinutes(newStart) <= now.getHours() * 60 + now.getMinutes());
+  if (isPast) throw new ApiError('The new time is in the past', { status: 400, field: 'start' });
+
+  const others = bookings.filter((item) => item.partnerId === user.id && item.id !== id);
+  if (!isRangeAvailable(availability, others, newDate, newStart, newEnd)) {
+    throw new ApiError('This time is not available', { status: 409, field: 'start' });
+  }
+
+  bookings[index] = {
+    ...booking,
+    proposal: { date: newDate, start: newStart, end: newEnd, message: message.trim(), status: 'pending', proposedAt: new Date().toISOString() },
+  };
+  writeBookings(bookings);
+  return bookings[index];
+}
+
+async function respondToProposal(id, accepted) {
+  await delay();
+
+  const user = getSessionUser();
+  const bookings = readBookings();
+  const index = bookings.findIndex((booking) => booking.id === id);
+
+  if (index === -1) throw new ApiError('Booking not found', { status: 404 });
+  const booking = bookings[index];
+  if (user.role !== 'customer' || booking.customerId !== user.id) throw new ApiError('Not allowed', { status: 403 });
+  if (!ACTIVE_BOOKING_STATUSES.includes(booking.status) || booking.proposal?.status !== 'pending') {
+    throw new ApiError('There is no change to answer', { status: 409 });
+  }
+
+  if (!accepted) {
+    bookings[index] = { ...booking, proposal: { ...booking.proposal, status: 'declined' } };
+    writeBookings(bookings);
+    return bookings[index];
+  }
+
+  const { date, start, end } = booking.proposal;
+  const availability = getPartner(booking.partnerId).availability ?? EMPTY_AVAILABILITY;
+  const others = bookings.filter((item) => item.partnerId === booking.partnerId && item.id !== id);
+  if (!isRangeAvailable(availability, others, date, start, end)) {
+    throw new ApiError('This time is no longer available', { status: 409 });
+  }
+
+  bookings[index] = { ...booking, date, start, end, proposal: null };
+  writeBookings(bookings);
   return bookings[index];
 }
 
@@ -416,6 +496,8 @@ export const mockBookingsApi = {
   createBooking,
   getMyBookings,
   cancelBooking,
+  proposeChange,
+  respondToProposal,
   blockRange,
   unblockRange,
   blockPeriod,

@@ -1,7 +1,8 @@
 import { request } from './realAuthApi';
 
-async function getSlots(partnerId, date, duration) {
+async function getSlots(partnerId, date, duration, excludeBookingId = null) {
   const query = new URLSearchParams({ date, duration });
+  if (excludeBookingId) query.set('exclude', excludeBookingId);
   return request(`/partners/${encodeURIComponent(partnerId)}/slots?${query}`, { method: 'GET' });
 }
 
@@ -15,6 +16,14 @@ async function getMyBookings() {
 
 async function cancelBooking(id, cancelNote = '') {
   return request(`/bookings/${encodeURIComponent(id)}/cancel`, { method: 'PUT', body: JSON.stringify({ cancelNote }) });
+}
+
+async function proposeChange(id, { date, start, extendBy = 0, message = '' }) {
+  return request(`/bookings/${encodeURIComponent(id)}/proposal`, { body: JSON.stringify({ date, start, extendBy, message }) });
+}
+
+async function respondToProposal(id, accepted) {
+  return request(`/bookings/${encodeURIComponent(id)}/proposal`, { method: 'PUT', body: JSON.stringify({ accepted }) });
 }
 
 async function blockRange({ date, from, to }) {
@@ -54,6 +63,8 @@ export const realBookingsApi = {
   createBooking,
   getMyBookings,
   cancelBooking,
+  proposeChange,
+  respondToProposal,
   blockRange,
   unblockRange,
   blockPeriod,

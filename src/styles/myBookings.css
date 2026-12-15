@@ -24,3 +24,12 @@
 .my-booking-btn {
   padding: 8px 12px;
 }
+
+.booking-proposal {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--gray);
+  border-radius: 8px;
+}

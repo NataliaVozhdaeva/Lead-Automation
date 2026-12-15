@@ -29,6 +29,10 @@ export function isBookingLocked(booking, now = new Date()) {
   return booking.date <= now.toLocaleDateString('en-CA');
 }
 
+export function getDuration(item) {
+  return toMinutes(item.end) - toMinutes(item.start);
+}
+
 export function toMinutes(time) {
   const [hours, minutes] = time.split(':').map(Number);
   return hours * 60 + minutes;
@@ -68,14 +72,39 @@ function getWorkIntervals(availability, dateISO) {
   return intervals;
 }
 
+export function getBusyRanges(bookings, dateISO, breakMinutes = 0) {
+  return bookings
+    .filter((booking) => ACTIVE_BOOKING_STATUSES.includes(booking.status))
+    .flatMap((booking) => {
+      const pendingProposal = booking.proposal?.status === 'pending' ? [booking.proposal] : [];
+      return [booking, ...pendingProposal];
+    })
+    .filter((item) => item.date === dateISO)
+    .map((item) => ({ start: toMinutes(item.start), end: toMinutes(item.end) + breakMinutes }));
+}
+
+export function isRangeAvailable(availability, bookings, dateISO, start, end) {
+  if (isDateBlocked(availability, dateISO)) return false;
+
+  const { breakMinutes = 0 } = availability;
+  const from = toMinutes(start);
+  const to = toMinutes(end);
+
+  const inWorkHours = getWorkIntervals(availability, dateISO).some((interval) => from >= interval.start && to <= interval.end);
+  const isBlocked = (availability.blockedRanges ?? []).some(
+    (range) => range.date === dateISO && from < toMinutes(range.to) && to > toMinutes(range.from),
+  );
+  const isBusy = getBusyRanges(bookings, dateISO, breakMinutes).some((busy) => from < busy.end && to + breakMinutes > busy.start);
+
+  return inWorkHours && !isBlocked && !isBusy;
+}
+
 export function getAvailableSlots(availability, bookings, dateISO, duration, now = new Date()) {
   if (isDateBlocked(availability, dateISO)) return [];
 
   const { breakMinutes = 0 } = availability;
 
-  const busy = bookings
-    .filter((booking) => booking.date === dateISO && ACTIVE_BOOKING_STATUSES.includes(booking.status))
-    .map((booking) => ({ start: toMinutes(booking.start), end: toMinutes(booking.end) + breakMinutes }));
+  const busy = getBusyRanges(bookings, dateISO, breakMinutes);
 
   const blockedRanges = (availability.blockedRanges ?? [])
     .filter((range) => range.date === dateISO)

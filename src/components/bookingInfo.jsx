@@ -1,14 +1,27 @@
 import { useState } from 'react';
 
+import BookingChangeForm from './bookingChangeForm';
 import Btn from './button';
 import Textarea from './textarea';
-import { BOOKING_NOTE_MAX_LENGTH } from '../utils/availability';
+import { BOOKING_NOTE_MAX_LENGTH, getDuration } from '../utils/availability';
 
 const DEFAULT_CANCEL_NOTE =
   'Sorry, due to circumstances beyond my control I have to cancel. Please choose another available time.';
 
-function BookingInfo({ booking, onCancel }) {
-  const [isCancelling, setIsCancelling] = useState(false);
+function formatProposal({ date, start, end }) {
+  const day = new Date(`${date}T00:00`).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+  return `${day}, ${start}–${end}`;
+}
+
+function getProposalKind(booking) {
+  const isMoved = booking.proposal.date !== booking.date || booking.proposal.start !== booking.start;
+  const isExtended = getDuration(booking.proposal) !== getDuration(booking);
+  if (isMoved && isExtended) return 'reschedule and extend';
+  return isMoved ? 'reschedule' : 'extend';
+}
+
+function BookingInfo({ booking, durations, partnerId, availability, bookings, onCancel, onPropose }) {
+  const [mode, setMode] = useState(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [cancelNote, setCancelNote] = useState(DEFAULT_CANCEL_NOTE);
   const [error, setError] = useState('');
@@ -20,7 +33,7 @@ function BookingInfo({ booking, onCancel }) {
   };
 
   const handleKeep = () => {
-    setIsCancelling(false);
+    setMode(null);
     setCancelNote(DEFAULT_CANCEL_NOTE);
     setError('');
   };
@@ -59,7 +72,14 @@ function BookingInfo({ booking, onCancel }) {
         </div>
       </dl>
 
-      {isCancelling ? (
+      {booking.proposal?.status === 'pending' && (
+        <p className='scan-industry'>
+          You sent a request to {getProposalKind(booking)} this appointment: {formatProposal(booking.proposal)}. Waiting for the customer to confirm.
+        </p>
+      )}
+      {booking.proposal?.status === 'declined' && <p className='error'>The customer declined the proposed change.</p>}
+
+      {mode === 'cancel' ? (
         <>
           <label className='field-label'>
             Message to the customer
@@ -81,8 +101,24 @@ function BookingInfo({ booking, onCancel }) {
             />
           </div>
         </>
+      ) : mode ? (
+        <BookingChangeForm
+          booking={booking}
+          partnerId={partnerId}
+          durations={durations}
+          availability={availability}
+          bookings={bookings}
+          mode={mode}
+          onSubmit={onPropose}
+          onBack={() => setMode(null)}
+        />
       ) : (
-        <Btn className='time-off-btn btn-red' text='Cancel booking' onClick={() => setIsCancelling(true)} />
+        <div className='booking-info-actions'>
+          <Btn className='time-off-btn' text='Reschedule' onClick={() => setMode('move')} />
+          <Btn className='time-off-btn' text='Extend' onClick={() => setMode('extend')} />
+          <Btn className='time-off-btn' text='Reschedule and extend' onClick={() => setMode('both')} />
+          <Btn className='time-off-btn btn-red' text='Cancel booking' onClick={() => setMode('cancel')} />
+        </div>
       )}
       {error && <p className='error'>{error}</p>}
     </div>

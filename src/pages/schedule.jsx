@@ -156,6 +156,19 @@ function Schedule() {
     }
   };
 
+  const handleProposeChange = async (id, payload, showError) => {
+    showError('');
+    try {
+      const updated = await bookingsApi.proposeChange(id, payload);
+      setBookings((prev) => prev.map((booking) => (booking.id === id ? { ...booking, ...updated } : booking)));
+      setOpenedBookings((prev) => prev.map((booking) => (booking.id === id ? { ...booking, ...updated } : booking)));
+      return true;
+    } catch (err) {
+      showError(err.message);
+      return false;
+    }
+  };
+
   const handleDurationsChange = (next) => {
     if (next.length === 0) {
       next = [60];
@@ -460,7 +473,16 @@ function Schedule() {
               <h2 className='modal-title'>Booking details</h2>
               {bookingsNotice && <p className='error'>{bookingsNotice}</p>}
               {openedBookings.map((booking) => (
-                <BookingInfo key={booking.id} booking={booking} onCancel={handleCancelBooking} />
+                <BookingInfo
+                  key={booking.id}
+                  booking={booking}
+                  durations={offeredDurations}
+                  availability={availability}
+                  bookings={bookings}
+                  partnerId={user.id}
+                  onCancel={handleCancelBooking}
+                  onPropose={handleProposeChange}
+                />
               ))}
             </Modal>
           </div>

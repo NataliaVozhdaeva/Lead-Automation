@@ -189,6 +189,15 @@ function MatchedPartners({ item, onGoToDeal, bookings, onBookingChange }) {
                       {cancellation.cancelNote && <span>“{cancellation.cancelNote}”</span>}
                     </div>
                   )}
+                  {booking?.proposal?.status === 'pending' && (
+                    <div className='booking-cancellation'>
+                      <span>
+                        The partner proposed a change to your appointment on{' '}
+                        {new Date(`${booking.date}T00:00`).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })} at {booking.start}.{' '}
+                        <Link to='/bookings'>Answer in My bookings</Link>
+                      </span>
+                    </div>
+                  )}
                   <div className='match-footer'>
                     {getBudgetLabel(match) && <span className={`match-budget match-budget--${match.budgetFit}`}>{getBudgetLabel(match)}</span>}
                     <span className={`request-status request-status--${match.status}`}>

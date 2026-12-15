@@ -5,7 +5,7 @@ import { bookingsApi } from '../api/bookingsApi';
 import Btn from '../components/button';
 import ChangeDeadline from '../components/changeDeadline';
 import Modal from '../components/modal';
-import Nav from '../components/nav';
+import Nav, { countPendingChanges } from '../components/nav';
 import { useAuth } from '../context/authContext';
 import { ACTIVE_BOOKING_STATUSES, isBookingLocked } from '../utils/availability';
 import { todayISO } from '../utils/schedule';
@@ -47,6 +47,7 @@ function MyBookings() {
   const [loadError, setLoadError] = useState('');
   const [openedBooking, setOpenedBooking] = useState(null);
   const [actionError, setActionError] = useState('');
+  const [proposalError, setProposalError] = useState(null);
 
   const loadBookings = () =>
     bookingsApi
@@ -84,6 +85,16 @@ function MyBookings() {
       navigate(`/book/${openedBooking.partnerId}`, { state: { requestId: openedBooking.requestId } });
     });
 
+  const handleProposalAnswer = async (booking, accepted) => {
+    setProposalError(null);
+    try {
+      await bookingsApi.respondToProposal(booking.id, accepted);
+    } catch (err) {
+      setProposalError({ id: booking.id, message: err.message });
+    }
+    loadBookings();
+  };
+
   const futureBookings = (bookings ?? []).filter((booking) => booking.date >= todayISO());
   const upcoming = futureBookings.filter((booking) => ACTIVE_BOOKING_STATUSES.includes(booking.status));
   const cancelledByPartner = futureBookings.filter((booking) => booking.status === 'cancelled' && booking.cancelledBy === 'partner');
@@ -92,7 +103,7 @@ function MyBookings() {
 
   return (
     <div className='profile contentContainer'>
-      <Nav />
+      <Nav pendingChanges={bookings ? countPendingChanges(bookings) : undefined} />
       {isCustomer ? (
         <>
           <h1 className='title title--main'>My bookings</h1>
@@ -108,6 +119,19 @@ function MyBookings() {
                   {upcoming.map((booking) => (
                     <BookingCard key={booking.id} booking={booking}>
                       {booking.note && <p className='my-booking-note'>{booking.note}</p>}
+                      {booking.proposal?.status === 'pending' && (
+                        <div className='booking-proposal'>
+                          <p>
+                            <strong>The partner proposes a change:</strong> {formatWhen(booking.proposal)}
+                          </p>
+                          {booking.proposal.message && <p className='my-booking-note'>“{booking.proposal.message}”</p>}
+                          <div className='appointment-btns-container'>
+                            <Btn text='Accept' className='btn-green' onClick={() => handleProposalAnswer(booking, true)} />
+                            <Btn text='Decline' className='btn-red' onClick={() => handleProposalAnswer(booking, false)} />
+                          </div>
+                          {proposalError?.id === booking.id && <p className='error'>{proposalError.message}</p>}
+                        </div>
+                      )}
                       {isBookingLocked(booking) ? (
                         <ChangeDeadline date={booking.date} />
                       ) : (

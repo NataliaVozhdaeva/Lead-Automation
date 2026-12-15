@@ -5,6 +5,7 @@ A React single-page app that connects **customers** with **partners** (service p
 - A customer describes the service they need (what, where, when, budget).
 - AI picks the top 3 matching partners for the request.
 - Partners accept or decline incoming requests; an accepted request opens a chat (a "deal") between both sides.
+- A partner can cancel a booking, or propose to move it, extend it, or both. The change applies only after the customer accepts.
 - Partners publish a public profile (shareable via QR code), a price list and a working schedule; customers book time slots directly.
 
 The frontend currently runs against a **mock backend** (data lives in the browser). A real backend (Laravel) is planned; the frontend is already prepared for it, see [Connecting the real backend](#connecting-the-real-backend).
@@ -174,11 +175,13 @@ Bookings (`realBookingsApi.js`):
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/partners/:id/slots?date&duration` | Free slots for a day |
+| GET | `/partners/:id/slots?date&duration[&exclude]` | Free slots for a day; `exclude` is a booking id to ignore (used when rescheduling it) |
 | GET | `/partners/:id/booking-options` | Settings needed to render the booking page |
 | POST | `/bookings` | Create a booking |
 | GET | `/bookings` | Current user's bookings |
 | PUT | `/bookings/:id/cancel` | Cancel a booking |
+| POST | `/bookings/:id/proposal` | Partner proposes to move and/or extend a booking (`date`, `start`, `extendBy`, `message`) |
+| PUT | `/bookings/:id/proposal` | Customer accepts or declines the proposal (`accepted`) |
 | GET, PUT, PATCH | `/partners/me/availability` | Read, replace weekly hours, change settings |
 | POST, DELETE | `/partners/me/blocked-ranges[/:id]` | Block a time range inside one day |
 | POST, DELETE | `/partners/me/blocked-periods[/:id]` | Block a period of days (time off) |
