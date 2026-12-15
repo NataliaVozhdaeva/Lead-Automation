@@ -34,7 +34,6 @@
   color: var(--gray);
 }
 
-/* Поля тянутся на всю ширину лейбла, а не берут размер по умолчанию — иначе в Chrome и Firefox они разные */
 .login-label .input,
 .login-label .password-input {
   align-self: stretch;

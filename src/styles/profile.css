@@ -211,7 +211,6 @@
   flex-grow: 1;
 }
 
-/* Карточка услуг партнёра */
 .services-card {
   flex-direction: column;
   align-items: stretch;
@@ -240,7 +239,6 @@
   padding: 8px 16px;
 }
 
-/* Список услуг партнёра: строка "название + цена + валюта + удалить" */
 .services-list {
   display: flex;
   flex-direction: column;
@@ -252,7 +250,6 @@
   list-style: none;
 }
 
-/* Сетка строки: заголовок | цена | валюта | удалить, описание — второй строкой под ними */
 .service-row {
   display: grid;
   grid-template-columns: 1fr 110px auto auto;
@@ -292,12 +289,10 @@
   padding: 8px 16px;
 }
 
-/* Прайс-лист: одна услуга на строку, кнопки прижаты вправо */
 .price-list .profile-details {
   grid-template-columns: 1fr;
 }
 
-/* .btn и .input по умолчанию align-self: flex-start — в строке прайс-листа выравниваем всё по центру */
 .price-list-row > * {
   align-self: center;
 }
@@ -318,7 +313,6 @@
   white-space: pre-line;
 }
 
-/* В режиме редактирования описание переносится на отдельную строку во всю ширину */
 .price-list-row--editing {
   flex-wrap: wrap;
 }
@@ -337,7 +331,6 @@
   text-align: right;
 }
 
-/* Та же высота, что у кнопки удаления, чтобы строка не "прыгала" */
 .price-list-action {
   flex-shrink: 0;
   height: 32px;
@@ -352,7 +345,6 @@
   color: var(--gray);
 }
 
-/* QR-код публичного профиля в основной карточке; обёртка — якорь для тултипа */
 .profile-qr-wrapper {
   position: relative;
 }

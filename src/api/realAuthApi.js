@@ -1,11 +1,7 @@
 import { ApiError } from './apiError';
 
-// Реализация на реальном бэкенде (Laravel) — интерфейс идентичен mockAuthApi.js,
-// поэтому переключение между ними прозрачно для остального приложения
 const BASE_URL = import.meta.env.VITE_API_BASE_URL ?? '/api';
 
-// Если авторизация будет через Laravel Sanctum (SPA, по кукам), перед login/register
-// нужно будет сначала сходить за CSRF-кукой: GET `${BASE_URL}/sanctum/csrf-cookie`
 export async function request(path, options) {
   const response = await fetch(`${BASE_URL}${path}`, {
     method: 'POST',
@@ -17,7 +13,6 @@ export async function request(path, options) {
   const data = await response.json().catch(() => null);
 
   if (!response.ok) {
-    // Laravel возвращает ошибки валидации как { message, errors: { field: [msg, ...] } }
     const [field, messages] = Object.entries(data?.errors ?? {})[0] ?? [];
     throw new ApiError(messages?.[0] ?? data?.message ?? 'Something went wrong', {
       status: response.status,

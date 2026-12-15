@@ -27,7 +27,6 @@
   color: var(--green-text);
 }
 
-/* Два поля бюджета в одну строку */
 .request-budget {
   display: flex;
   align-items: center;
@@ -129,7 +128,6 @@
   color: var(--blue);
 }
 
-/* Расписание: две даты в строку и "Every [N] [unit]" */
 .request-dates,
 .request-interval {
   display: flex;
@@ -167,7 +165,6 @@
   opacity: 0.7;
 }
 
-/* Подобранные AI партнёры под заявкой кастомера */
 .request-matches {
   display: flex;
   flex-direction: column;
@@ -278,7 +275,6 @@
   color: var(--green-text);
 }
 
-/* Ответ партнёра на заявку и статус ответа у кастомера */
 .request-response {
   display: flex;
   flex-wrap: wrap;

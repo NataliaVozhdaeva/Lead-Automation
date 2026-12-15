@@ -6,14 +6,10 @@ import Input from './input';
 import Textarea from './textarea';
 import Btn from './button';
 
-// Пустой шаблон услуги: id нужен как key для списка и чтобы редактировать конкретную строку.
-// name — заголовок услуги (ключ оставлен прежним, чтобы старые данные не потерялись)
 function createEmptyService() {
   return { id: crypto.randomUUID(), name: '', description: '', price: '' };
 }
 
-// Форма добавления услуг: новые строки "заголовок + описание + цена" дописываются в прайс-лист профиля
-// onClose — закрыть форму (по Cancel и после успешного сохранения)
 function ServicesForm({ onClose }) {
   const { user, updateServices } = useAuth();
   const [rows, setRows] = useState(() => [createEmptyService()]);
@@ -36,7 +32,6 @@ function ServicesForm({ onClose }) {
     e.preventDefault();
     setError('');
 
-    // Полностью пустые строки просто отбрасываем; описание необязательно, а заголовок и цена — да
     const filledRows = rows.filter((row) => row.name.trim() || row.description.trim() || row.price !== '');
     if (filledRows.some((row) => !row.name.trim() || row.price === '')) {
       setError('Each service needs both a title and a price');
@@ -55,7 +50,6 @@ function ServicesForm({ onClose }) {
 
     try {
       await updateServices([...(user.services ?? []), ...newServices]);
-      // Закрываем форму — сохранённые услуги теперь видны в прайс-листе
       onClose();
     } catch (err) {
       setError(err.message);

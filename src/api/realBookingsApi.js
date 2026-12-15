@@ -1,6 +1,5 @@
 import { request } from './realAuthApi';
 
-// Реализация на реальном бэкенде — интерфейс идентичен mockBookingsApi.js
 async function getSlots(partnerId, date, duration) {
   const query = new URLSearchParams({ date, duration });
   return request(`/partners/${encodeURIComponent(partnerId)}/slots?${query}`, { method: 'GET' });

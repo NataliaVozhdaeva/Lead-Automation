@@ -16,8 +16,6 @@ export function AuthProvider({ children }) {
       .finally(() => setIsLoading(false));
   }, []);
 
-  // Валюту определяем по IP один раз и сохраняем в профиль — дальше юзер меняет её сам.
-  // Если определить не удалось, ничего не сохраняем и попробуем при следующей загрузке
   useEffect(() => {
     if (!user || user.currency) return;
     detectCurrency().then((currency) => {

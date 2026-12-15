@@ -14,7 +14,6 @@ const roleLabels = {
   partner: 'Partner',
 };
 
-// Публичная страница профиля — сюда ведёт QR-код, логин не нужен
 function PublicProfile() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -47,7 +46,6 @@ function PublicProfile() {
 
   const fullName = `${profile.firstName ?? ''} ${profile.lastName ?? ''}`.trim();
   const currency = profile.currency ?? FALLBACK_CURRENCY;
-  // Показываем только предпочтительный контакт — именно его юзер разрешил отдавать
   const contactValue = profile.contact === 'phone' ? profile.phone : profile.email;
 
   return (

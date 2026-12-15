@@ -28,7 +28,6 @@ function Home() {
     e.preventDefault();
     setCreateError('');
 
-    // сохраняем узел формы до await — после него e.currentTarget уже обнулён
     const form = e.currentTarget;
     const formData = new FormData(form);
 
@@ -52,7 +51,6 @@ function Home() {
         .split(',')
         .map((item) => item.trim())
         .filter(Boolean);
-      // Цена необязательна: пустое поле сохраняем как null, а не как 0
       const priceFrom = formData.get('priceFrom') ? Number(formData.get('priceFrom')) : null;
       const priceTo = formData.get('priceTo') ? Number(formData.get('priceTo')) : null;
 
@@ -68,7 +66,6 @@ function Home() {
         setCreateError('Specify at least one location');
         return;
       }
-      // Сравниваем границы только если указаны обе
       if (priceFrom !== null && priceTo !== null && priceFrom > priceTo) {
         setCreateError('Minimum price cannot be greater than maximum price');
         return;
@@ -94,7 +91,6 @@ function Home() {
       setContact('');
       setRole('');
       setIndustry('');
-      // Партнёра сразу ведём в профиль — заполнить услуги и цены
       if (role === 'partner') navigate('/profile');
     } catch (err) {
       setCreateError(err.message);

@@ -1,9 +1,6 @@
 import { ApiError } from './apiError';
 
-// Мок "таблицы" чатов в localStorage. Один чат = одна сделка между кастомером и партнёром по конкретной заявке.
-// Сессия, заявки и юзеры лежат в "таблицах" других моков — читаем их напрямую, как делал бы бэкенд
 const DB_KEY = 'mockDb_chats';
-// Сессия в sessionStorage — у каждой вкладки своя (см. mockAuthApi)
 const SESSION_KEY = 'mockDb_session';
 const REQUESTS_KEY = 'mockDb_requests';
 const USERS_KEY = 'mockDb_users';
@@ -37,7 +34,6 @@ function getFullName(user) {
   return user ? `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() : 'Unknown user';
 }
 
-// Находит чат и проверяет, что текущий юзер — его участник. Возвращает чат и роль юзера в нём
 function findChatForUser(chats, chatId, userId) {
   const chat = chats.find((item) => item.id === chatId);
   if (!chat) {
@@ -49,14 +45,12 @@ function findChatForUser(chats, chatId, userId) {
   return { chat, role: chat.customerId === userId ? 'customer' : 'partner' };
 }
 
-// Партнёр всё ещё "принял" заявку? Если он передумал (отклонил), чат закрывается — писать и подтверждать нельзя
 function isDealActive(chat) {
   const request = readJson(REQUESTS_KEY).find((item) => item.id === chat.requestId);
   const match = request?.matches?.find((item) => item.partnerId === chat.partnerId);
   return match?.status === 'accepted';
 }
 
-// Вид чата для фронта: добавляем роль юзера, собеседника, краткие данные заявки и признак активности
 function toChatView(chat, role) {
   const users = readJson(USERS_KEY);
   const request = readJson(REQUESTS_KEY).find((item) => item.id === chat.requestId);
@@ -76,7 +70,6 @@ function toChatView(chat, role) {
   };
 }
 
-// Чат создаётся только при взаимном мэтче: партнёр принял заявку, а кастомер нажал "перейти к сделке"
 async function getOrCreateChat({ requestId, partnerId }) {
   await delay();
   const userId = requireSession();
@@ -102,7 +95,6 @@ async function getOrCreateChat({ requestId, partnerId }) {
       customerId: userId,
       partnerId,
       messages: [],
-      // Работа считается начатой, когда подтвердили обе стороны
       confirmations: { customer: false, partner: false },
       workStartedAt: null,
       createdAt: new Date().toISOString(),
@@ -145,8 +137,6 @@ async function sendMessage(chatId, text) {
   return toChatView(updatedChat, role);
 }
 
-// Подтвердить (или отозвать подтверждение) начала работы. Когда подтвердили оба — фиксируем время старта,
-// после этого решение партнёра по заявке уже нельзя менять, а подтверждение отозвать нельзя
 async function setWorkConfirmation(chatId, confirmed) {
   await delay();
   const userId = requireSession();

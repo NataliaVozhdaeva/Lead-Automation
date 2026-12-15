@@ -13,7 +13,6 @@
   color: var(--gray);
 }
 
-/* Подтверждение начала работы обеими сторонами */
 .chat-work {
   display: flex;
   flex-wrap: wrap;

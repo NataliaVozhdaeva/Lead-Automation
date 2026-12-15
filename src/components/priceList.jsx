@@ -6,11 +6,8 @@ import Input from './input';
 import Textarea from './textarea';
 import Btn from './button';
 
-// Прайс-лист партнёра: сохранённые услуги, каждую можно отредактировать или удалить
-// onAddClick — открыть форму добавления услуг; если не передан, кнопку не показываем
 function PriceList({ onAddClick }) {
   const { user, updateServices } = useAuth();
-  // id услуги, которая сейчас редактируется, и черновик её полей
   const [editingId, setEditingId] = useState(null);
   const [draft, setDraft] = useState({ name: '', description: '', price: '' });
   const [error, setError] = useState('');
@@ -20,7 +17,6 @@ function PriceList({ onAddClick }) {
   const startEditing = (service) => {
     setError('');
     setEditingId(service.id);
-    // У услуг, сохранённых до появления описания, его нет — подставляем пустую строку
     setDraft({ name: service.name, description: service.description ?? '', price: String(service.price) });
   };
 

@@ -184,7 +184,6 @@ function Profile() {
           </div>
 
           <div className='profile-card additional-info'>
-            {/* Подсказка нужна только партнёрам — в режиме редактирования смотрим на выбранную в форме роль */}
             {editForm.role === 'partner' && (
               <div className='profile-hint'>
                 <span className='info-icon icon btn'>
@@ -416,7 +415,6 @@ function Profile() {
             </dl>
           </div>
 
-          {/* Услуги партнёра: прайс-лист, форма добавления открывается по кнопке в нём */}
           {user.role === 'partner' && (
             <>
               <PriceList onAddClick={isServicesFormOpen ? undefined : () => setIsServicesFormOpen(true)} />

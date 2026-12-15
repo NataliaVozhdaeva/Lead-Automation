@@ -1,6 +1,5 @@
 import { request } from './realAuthApi';
 
-// Реализация на реальном бэкенде — интерфейс идентичен mockRequestsApi.js
 async function createRequest({ location, serviceDescription, budgetFrom = null, budgetTo = null, currency = null, schedule = null }) {
   return request('/requests', { body: JSON.stringify({ location, serviceDescription, budgetFrom, budgetTo, currency, schedule }) });
 }
@@ -9,7 +8,6 @@ async function getMyRequests() {
   return request('/requests', { method: 'GET' });
 }
 
-// Мэтчинг на реальном бэкенде будет делаться на сервере — фронт только забирает результат
 async function getIncomingRequests() {
   return request('/requests/incoming', { method: 'GET' });
 }

@@ -2,11 +2,7 @@ import { ApiError } from './apiError';
 import { MOCK_PARTNERS } from './mockPartners';
 import { MOCK_CUSTOMERS } from './mockCustomers';
 
-// Мок "базы данных" поверх localStorage — переживает перезагрузку страницы,
-// но полностью изолирован от реального бэкенда
 const DB_KEY = 'mockDb_users';
-// Сессия в sessionStorage, а не в localStorage: у каждой вкладки своя, так что в двух вкладках
-// можно сидеть под разными юзерами (кастомер и партнёр) при общей "базе"
 const SESSION_KEY = 'mockDb_session';
 const NETWORK_DELAY_MS = 400;
 
@@ -26,8 +22,6 @@ function delay(ms = NETWORK_DELAY_MS) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-// Добавляет тестовых партнёров и кастомеров в "базу", если их там ещё нет.
-// Проверяем по id, чтобы не трогать уже существующих юзеров и их правки
 export function seedMockPartners() {
   const users = readUsers();
   const existingIds = new Set(users.map((user) => user.id));
@@ -86,12 +80,10 @@ async function register({
     email,
     password,
     contact: contact ?? null,
-    // Номер хранится только когда contact === 'phone'
     ...(contact === 'phone' && { phone }),
     firstName,
     lastName,
     role,
-    // Поля, специфичные для partner — у customer своих полей в профиле нет
     ...(role === 'partner' && { industry, activities, locations, priceFrom, priceTo }),
     createdAt: new Date().toISOString(),
   };
@@ -133,7 +125,6 @@ async function updateProfile(updates) {
     throw new ApiError('Not authenticated', { status: 401 });
   }
 
-  // email и пароль через этот эндпоинт не меняются — даже если их случайно передадут
   const {
     email,
     password,
@@ -166,14 +157,12 @@ async function updateProfile(updates) {
     phone: undefined,
     ...(contact === 'phone' && { phone }),
     role,
-    // Поля предыдущей роли сбрасываются, чтобы при смене роли не оставалось чужих данных
     industry: undefined,
     activities: undefined,
     locations: undefined,
     priceFrom: undefined,
     priceTo: undefined,
     ...(role === 'partner' && { industry, activities, locations, priceFrom, priceTo }),
-    // Услуги редактируются отдельным методом; при уходе из партнёров — сбрасываем
     ...(role !== 'partner' && { services: undefined }),
   };
 
@@ -183,7 +172,6 @@ async function updateProfile(updates) {
   return toPublicUser(updatedUser);
 }
 
-// Отдельный метод для валюты: updateProfile требует полный набор полей профиля
 async function updateCurrency(currency) {
   await delay(100);
 
@@ -200,7 +188,6 @@ async function updateCurrency(currency) {
   return toPublicUser(users[index]);
 }
 
-// Услуги партнёра сохраняются отдельно от остального профиля
 async function updateServices(services) {
   await delay();
 
@@ -223,8 +210,6 @@ async function updateServices(services) {
   return toPublicUser(users[index]);
 }
 
-// Публичный профиль для страницы по QR: только то, что можно показывать посторонним.
-// Контакт отдаём только выбранный юзером как предпочтительный
 function toPublicProfile(user) {
   return {
     id: user.id,

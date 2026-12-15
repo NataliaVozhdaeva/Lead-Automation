@@ -1,13 +1,9 @@
 import { ApiError } from './apiError';
 import { findMatches } from './matching';
 
-// Мок "таблицы" заявок в localStorage — сессия общая с mockAuthApi
 const DB_KEY = 'mockDb_requests';
-// Сессия в sessionStorage — у каждой вкладки своя (см. mockAuthApi)
 const SESSION_KEY = 'mockDb_session';
-// Юзеры лежат в "таблице" mockAuthApi — читаем её напрямую, как делал бы бэкенд
 const USERS_KEY = 'mockDb_users';
-// Чаты (сделки) лежат в "таблице" mockChatApi
 const CHATS_KEY = 'mockDb_chats';
 const NETWORK_DELAY_MS = 400;
 
@@ -43,8 +39,6 @@ function writeRequests(requests) {
   localStorage.setItem(DB_KEY, JSON.stringify(requests));
 }
 
-// Моковый рейтинг { average, count }: оценок в приложении пока нет, поэтому для демо выдаём
-// стабильное число от 3.8 до 5.0, посчитанное по id юзера. Если у юзера появится своё поле rating — берём его
 function getMockRating(user) {
   if (user?.rating) return user.rating;
   let hash = 0;
@@ -52,8 +46,6 @@ function getMockRating(user) {
   return { average: Math.round((3.8 + (hash % 13) / 10) * 10) / 10, count: 3 + (hash % 38) };
 }
 
-// Добавляет к мэтчу данные о сделке: id чата и началась ли работа. Статус по умолчанию 'pending' —
-// у заявок, созданных до появления ответов партнёра, его нет
 function withDealInfo(match, requestId, chats) {
   const chat = chats.find((item) => item.requestId === requestId && item.partnerId === match.partnerId);
   return {
@@ -89,7 +81,6 @@ async function createRequest({ location, serviceDescription, budgetFrom = null, 
   if (budgetFrom !== null && budgetTo !== null && budgetFrom > budgetTo) {
     throw new ApiError('Minimum budget cannot be greater than maximum budget', { status: 422, field: 'budgetFrom' });
   }
-  // Расписание необязательно, но если передано — оно должно быть корректного типа
   if (schedule !== null && schedule?.type !== 'once' && schedule?.type !== 'recurring') {
     throw new ApiError('Schedule is invalid', { status: 422, field: 'schedule' });
   }
@@ -106,12 +97,8 @@ async function createRequest({ location, serviceDescription, budgetFrom = null, 
     createdAt: new Date().toISOString(),
   };
 
-  // AI проверяет заявку и подбирает топ-3 партнёра. Если AI признал заявку бессмысленной (422) —
-  // пробрасываем ошибку и заявку не создаём. Любой другой сбой (лимит, сеть, нет ключа) не должен
-  // терять заявку: сохраняем её без мэтчей и с текстом ошибки
   const partners = readUsers().filter((candidate) => candidate.role === 'partner');
   try {
-    // Каждый партнёр из топа ещё должен ответить на заявку — пока статус 'pending'
     newRequest.matches = (await findMatches(newRequest, partners)).map((match) => ({ ...match, status: 'pending' }));
     newRequest.matchingError = null;
   } catch (err) {
@@ -124,7 +111,6 @@ async function createRequest({ location, serviceDescription, budgetFrom = null, 
   return newRequest;
 }
 
-// Заявки текущего пользователя, новые сверху
 async function getMyRequests() {
   await delay(100);
   const userId = requireSession();
@@ -143,7 +129,6 @@ async function getMyRequests() {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-// Заявки, в которых текущий партнёр попал в топ-3, — с его процентом мэтча и именем кастомера
 async function getIncomingRequests() {
   await delay(100);
   const userId = requireSession();
@@ -168,8 +153,6 @@ async function getIncomingRequests() {
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
-// Партнёр отвечает на заявку, в которой попал в топ: 'accepted' или 'declined'.
-// Решение можно менять, пока работа не началась (обе стороны не подтвердили старт в чате)
 async function respondToRequest(id, status) {
   await delay();
   const userId = requireSession();
@@ -194,7 +177,6 @@ async function respondToRequest(id, status) {
   match.status = status;
   writeRequests(requests);
 
-  // Если решение поменялось, прежние подтверждения старта работы теряют смысл
   if (chat) {
     writeChats(chats.map((item) => (item.id === chat.id ? { ...item, confirmations: { customer: false, partner: false } } : item)));
   }
@@ -202,7 +184,6 @@ async function respondToRequest(id, status) {
   return { status };
 }
 
-// Удалить можно только свою заявку
 async function deleteRequest(id) {
   await delay();
   const userId = requireSession();
@@ -217,7 +198,6 @@ async function deleteRequest(id) {
   }
 
   writeRequests(requests.filter((item) => item.id !== id));
-  // Чаты удалённой заявки больше никому не нужны
   writeChats(readChats().filter((item) => item.requestId !== id));
 }
 

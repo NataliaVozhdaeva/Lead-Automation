@@ -1,6 +1,5 @@
 import { request } from './realAuthApi';
 
-// Реализация на реальном бэкенде — интерфейс идентичен mockChatApi.js
 async function getOrCreateChat({ requestId, partnerId }) {
   return request('/chats', { body: JSON.stringify({ requestId, partnerId }) });
 }

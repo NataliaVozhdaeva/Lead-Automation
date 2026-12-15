@@ -8,10 +8,8 @@ import Input from '../components/input';
 import Btn from '../components/button';
 import '../styles/chat.css';
 
-// В моках нет реального времени — новые сообщения собеседника подтягиваем опросом
 const POLL_INTERVAL_MS = 3000;
 
-// Чат сделки между кастомером и партнёром. Открывается по кнопке "Go to deal" / "Open chat" на странице заявок
 function Chat() {
   const { id } = useParams();
   const { user, isLoading } = useAuth();
@@ -24,7 +22,6 @@ function Chat() {
   useEffect(() => {
     if (!user) return;
 
-    // После ухода со страницы или смены чата ответ запоздавшего запроса уже не нужен
     let isCancelled = false;
     const load = () =>
       chatApi
@@ -46,7 +43,6 @@ function Chat() {
     };
   }, [id, user]);
 
-  // Прокручиваем к последнему сообщению, когда приходит новое
   const messagesCount = chat?.messages.length;
   useEffect(() => {
     messagesEnd.current?.scrollIntoView({ behavior: 'smooth' });
@@ -116,7 +112,6 @@ function Chat() {
       </Link>
       {chat.serviceDescription && <p className='chat-service'>{chat.serviceDescription}</p>}
 
-      {/* Старт работы подтверждают обе стороны; после этого решение партнёра по заявке менять нельзя */}
       <div className='chat-work'>
         {chat.workStartedAt ? (
           <span className='chat-work-status chat-work-status--started'>Work started on {new Date(chat.workStartedAt).toLocaleDateString()}</span>
