@@ -1,6 +1,4 @@
 import { ApiError } from './apiError';
-import { emailApi } from './emailApi';
-import { getBookingCreatedEmails, getPartnerCancellationEmail } from '../utils/bookingEmails';
 import {
   ACTIVE_BOOKING_STATUSES,
   EMPTY_AVAILABILITY,
@@ -129,7 +127,6 @@ async function createBooking({ partnerId, date, start, duration, note = '', requ
   };
 
   writeBookings([...bookings, newBooking]);
-  getBookingCreatedEmails({ booking: newBooking, partner, customer }).forEach(emailApi.send);
   return newBooking;
 }
 
@@ -192,9 +189,6 @@ async function cancelBooking(id, cancelNote = '') {
       availability: { ...availability, blockedRanges: [...(availability.blockedRanges ?? []), blockedRange] },
     };
     writeUsers(readUsers().map((candidate) => (candidate.id === user.id ? updatedUser : candidate)));
-
-    const customer = readUsers().find((candidate) => candidate.id === bookings[index].customerId);
-    if (customer) emailApi.send(getPartnerCancellationEmail({ booking: bookings[index], partner: user, customer }));
   }
 
   return bookings[index];
